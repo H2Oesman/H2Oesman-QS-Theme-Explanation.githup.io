@@ -269,6 +269,9 @@
         .dark-mode .theme-title { color: #66d9a7; }
         .audio-player { max-width: 400px; margin: 15px 0 5px; text-align: left; }
         audio { width: 100%; border-radius: 40px; }
+        .verse-audio-btn { display: inline-flex; align-items: center; gap: 8px; margin: 2px 0 10px; padding: 6px 14px; border: 1px solid var(--link-color); border-radius: 40px; background: var(--click-caption-bg); color: var(--text-color); font-size: 0.85rem; cursor: pointer; }
+        .verse-audio-btn:hover, .verse-audio-btn.playing { background: var(--link-color); color: #fff; }
+        .verse-audio-btn.error { opacity: 0.6; }
         .audio-controls { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
         .speed-select {
             background: var(--verse-bg);
@@ -6989,6 +6992,60 @@
                 link.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
             });
             document.getElementById('doubleDownScroll')?.addEventListener('click', () => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }));
+
+            // Per-verse recitation by Mishary Rashid Alafasy (everyayah.com, Alafasy_128kbps).
+            // Every Qur'an verse block (anything with a data-ref) gets a Listen button;
+            // hadith blocks have no reference and therefore no recitation. Audio loads only on click.
+            (function setupVerseAudio() {
+                const pad = n => String(n).padStart(3, '0');
+                let current = null; // { btn, audio, queue, idx }
+                const label = (btn, key) => {
+                    const id = !!btn.closest('#indonesian-content');
+                    const t = { play: id ? 'Dengarkan — Mishary Alafasy' : 'Listen — Mishary Alafasy',
+                                stop: id ? 'Hentikan' : 'Stop', err: id ? 'Audio tidak tersedia' : 'Audio unavailable' };
+                    btn.querySelector('span').textContent = t[key];
+                    btn.querySelector('i').className = 'fas ' + (key === 'stop' ? 'fa-stop' : key === 'err' ? 'fa-triangle-exclamation' : 'fa-volume-high');
+                };
+                const stopCurrent = () => {
+                    if (!current) return;
+                    current.audio.pause();
+                    current.btn.classList.remove('playing');
+                    label(current.btn, 'play');
+                    current = null;
+                };
+                const playIdx = () => {
+                    const c = current; if (!c) return;
+                    c.audio.src = c.queue[c.idx];
+                    c.audio.play().catch(() => { if (current === c) { c.btn.classList.add('error'); stopCurrent(); label(c.btn, 'err'); } });
+                };
+                document.querySelectorAll('.arabic[data-ref], .arabic-quran[data-ref]').forEach(el => {
+                    const m = /^(\d+):(\d+)(?:-(\d+))?$/.exec(el.getAttribute('data-ref') || '');
+                    if (!m) return;
+                    const sur = +m[1], a = +m[2], b = m[3] ? +m[3] : a;
+                    const queue = [];
+                    for (let v = a; v <= b; v++) queue.push(`https://everyayah.com/data/Alafasy_128kbps/${pad(sur)}${pad(v)}.mp3`);
+                    const btn = document.createElement('button');
+                    btn.type = 'button'; btn.className = 'verse-audio-btn';
+                    btn.innerHTML = '<i class="fas fa-volume-high"></i> <span></span>';
+                    label(btn, 'play');
+                    btn.addEventListener('click', () => {
+                        const same = current && current.btn === btn;
+                        stopCurrent();
+                        if (same) return;
+                        btn.classList.remove('error');
+                        const audio = new Audio();
+                        audio.preload = 'none';
+                        current = { btn, audio, queue, idx: 0 };
+                        audio.addEventListener('ended', () => {
+                            if (!current || current.audio !== audio) return;
+                            if (current.idx + 1 < queue.length) { current.idx++; playIdx(); } else { stopCurrent(); }
+                        });
+                        btn.classList.add('playing'); label(btn, 'stop');
+                        playIdx();
+                    });
+                    el.insertAdjacentElement('afterend', btn);
+                });
+            })();
 
             enhanceAudioPlayers();
             refreshAudioCaptions();
