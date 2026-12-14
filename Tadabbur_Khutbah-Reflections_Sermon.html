@@ -221,6 +221,8 @@
         .toc-link:hover .toc-ref { color: white; opacity: 0.85; }
         .toc-link.toc-active { background: var(--link-color); color: white; font-weight: bold; }
         .toc-ref { font-size: 0.78em; opacity: 0.7; flex: 0 0 auto; white-space: nowrap; }
+        body.content-collapsed #english-content .section,
+        body.content-collapsed #indonesian-content .section { display: none; }
         .toc-clickable-tag { font-size: 0.75em; opacity: 0.55; font-style: italic; margin-left: auto; }
         .toc-no-results {
             display: none;
@@ -409,7 +411,7 @@
         .arabic, .arabic-quran { unicode-bidi: embed; }
     </style>
 </head>
-<body>
+<body class="content-collapsed">
 
     <!-- Toggle Buttons -->
     <div id="languageToggle" class="language-toggle"><i class="fas fa-flag"></i> 🇮🇩 Indonesian</div>
@@ -435,7 +437,7 @@
 
             <nav class="toc-box" id="toc-en" aria-label="Table of Contents">
                 <div class="toc-header" id="toc-header-en">
-                    <div class="toc-title"><i class="fas fa-list"></i> Table of Contents <span class="toc-clickable-tag">(Clickable)</span></div>
+                    <div class="toc-title"><i class="fas fa-list"></i> Table of Contents <span class="toc-clickable-tag">(Start Here)</span></div>
                     <i class="fas fa-chevron-down toc-chevron" id="toc-chevron-en"></i>
                 </div>
                 <div class="toc-content" id="toc-content-en">
@@ -3543,7 +3545,7 @@
 
             <nav class="toc-box" id="toc-id" aria-label="Daftar Isi">
                 <div class="toc-header" id="toc-header-id">
-                    <div class="toc-title"><i class="fas fa-list"></i> Daftar Isi <span class="toc-clickable-tag">(Dapat Diklik)</span></div>
+                    <div class="toc-title"><i class="fas fa-list"></i> Daftar Isi <span class="toc-clickable-tag">(Mulai di Sini)</span></div>
                     <i class="fas fa-chevron-down toc-chevron" id="toc-chevron-id"></i>
                 </div>
                 <div class="toc-content" id="toc-content-id">
@@ -6782,13 +6784,21 @@
                 return englishDiv.classList.contains('hidden') ? indoDiv : englishDiv;
             }
 
+            // Tadabbur, Khutbah and Bonus sections stay hidden until something is
+            // chosen from the Table of Contents (or a URL shortcut is used).
+            function revealContent() {
+                document.body.classList.remove('content-collapsed');
+            }
+
             function scrollToEl(el) {
+                if (el) revealContent();
                 if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
             }
 
             // Resolves a Table-of-Contents key (t1..t14, khutbah, bonus) to the
             // matching element inside whichever language container is active.
             function resolveTocTarget(key) {
+                revealContent();
                 const container = activeContainer();
                 if (key === 'khutbah') return container.querySelector('[id^="khutbah-section"]');
                 if (key === 'bonus') return container.querySelector('[id^="bonus-section"]');
