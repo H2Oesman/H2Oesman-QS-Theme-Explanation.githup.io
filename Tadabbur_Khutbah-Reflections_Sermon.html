@@ -7059,5 +7059,119 @@
             handleUrlScroll();
         })();
     </script>
+
+<!-- ===== Pagination: one reflection per page (Taman Ilmu) ===== -->
+<style id="tk-paging-css">
+    .tk-pager { margin: 6px 0 14px; scroll-margin-top: 90px; }
+    .tk-pager.bottom { margin: 18px 0 10px; padding-top: 12px; border-top: 1px solid var(--verse-border); }
+    .tk-info { text-align: center; font-size: .85rem; opacity: .8; margin-bottom: 6px; }
+    .tk-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+    .tk-row button, .tk-nums button { font: inherit; font-size: .9rem; border: 1px solid var(--verse-border); background: var(--container-bg); color: var(--text-color); border-radius: 999px; min-height: 34px; padding: 0 12px; cursor: pointer; }
+    .tk-row button.tk-nav { color: var(--link-color); border-color: var(--link-color); font-weight: 600; }
+    .tk-row button[disabled] { opacity: .35; cursor: default; }
+    .tk-sel { font: inherit; font-size: .9rem; max-width: min(100%, 360px); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--verse-border); background: var(--container-bg); color: var(--text-color); cursor: pointer; }
+    .tk-nums { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 8px; }
+    .tk-nums button { min-width: 34px; padding: 0 8px; font-size: .85rem; }
+    .tk-nums button.on { background: var(--link-color); border-color: var(--link-color); color: #fff; font-weight: 700; }
+    .tk-nums .gap { padding: 0 2px; opacity: .6; align-self: center; }
+    @media (max-width: 600px) { .tk-nums { display: none; } }
+    body.tk-paged .tk-unit:not(.tk-cur) { display: none !important; }
+    body.tk-paged .tk-hide-sec { display: none !important; }
+    body.tk-paged .dhikr-card + .back-to-top { display: none; }
+    body.content-collapsed .tk-pager.bottom { display: none; }
+    @media print { .tk-pager { display: none !important; } body.tk-paged .tk-unit, body.tk-paged .tk-hide-sec { display: block !important; } }
+</style>
+<script id="tk-paging">
+(function () {
+    const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+    const T = { en: { page: 'Page', of: 'of', prev: 'Previous', next: 'Next', all: '☰ Show all', one: '📄 One per page', go: 'Go to' },
+                id: { page: 'Halaman', of: 'dari', prev: 'Sebelumnya', next: 'Berikutnya', all: '☰ Tampilkan semua', one: '📄 Satu per halaman', go: 'Pilih' } };
+    const boxes = { en: document.getElementById('english-content'), id: document.getElementById('indonesian-content') };
+    const units = {};   // lang -> [{key, el, title, sec}]
+    const keyOf = el => el.id ? el.id.replace(/-id$/, '') : (el.id || '');
+
+    Object.entries(boxes).forEach(([lang, box]) => {
+        if (!box) return;
+        const list = [];
+        box.querySelectorAll('[id^="tadabbur-section"] > .dhikr-card[id]').forEach(c => {
+            c.classList.add('tk-unit');
+            list.push({ key: keyOf(c), el: c, sec: c.closest('.section'), title: (c.querySelector('.theme-title')?.childNodes[0]?.textContent || c.id).trim() });
+        });
+        ['khutbah', 'bonus'].forEach(k => {
+            const s = box.querySelector(`[id^="${k}-section"]`); if (!s) return;
+            s.classList.add('tk-unit');
+            list.push({ key: k, el: s, sec: null, title: (s.querySelector('.section-title')?.textContent || k).trim() });
+        });
+        units[lang] = list;
+        const first = box.querySelector('[id^="tadabbur-section"]');
+        const top = document.createElement('div'); top.className = 'tk-pager top'; top.dataset.lang = lang;
+        if (first) first.parentNode.insertBefore(top, first);
+        const end = box.querySelector('.surah-pagination');
+        const bot = document.createElement('div'); bot.className = 'tk-pager bottom'; bot.dataset.lang = lang;
+        if (end) end.parentNode.insertBefore(bot, end); else box.appendChild(bot);
+    });
+
+    let paged = store.get('tkPaged') !== '0';
+    let curKey = store.get('tkPage') || (units.en && units.en[0] && units.en[0].key) || 't1';
+    const idxOf = (lang, key) => Math.max(0, units[lang].findIndex(u => u.key === key));
+
+    function pagerHtml(lang) {
+        const L = T[lang], list = units[lang], n = list.length, i = idxOf(lang, curKey);
+        const allBtn = `<button type="button" class="tk-mode" data-tk-paged="${paged ? 0 : 1}">${paged ? L.all : L.one}</button>`;
+        if (!paged) return `<div class="tk-row">${allBtn}</div>`;
+        const opts = list.map((u, k) => `<option value="${u.key}"${k === i ? ' selected' : ''}>${u.title.replace(/</g, '&lt;')}</option>`).join('');
+        const want = new Set([0, n - 1, i - 2, i - 1, i, i + 1, i + 2].filter(k => k >= 0 && k < n));
+        let nums = '', last = -1;
+        [...want].sort((a, b) => a - b).forEach(k => { if (k - last > 1) nums += '<span class="gap">…</span>';
+            nums += `<button type="button" data-tk-go="${list[k].key}" class="${k === i ? 'on' : ''}"${k === i ? ' aria-current="page"' : ''}>${k + 1}</button>`; last = k; });
+        return `<div class="tk-info">${L.page} ${i + 1} ${L.of} ${n}</div>
+            <div class="tk-row"><button type="button" class="tk-nav" data-tk-go="${i > 0 ? list[i - 1].key : ''}"${i === 0 ? ' disabled' : ''}>‹ ${L.prev}</button>
+            <select class="tk-sel" aria-label="${L.go}">${opts}</select>
+            <button type="button" class="tk-nav" data-tk-go="${i < n - 1 ? list[i + 1].key : ''}"${i === n - 1 ? ' disabled' : ''}>${L.next} ›</button>${allBtn}</div>
+            <div class="tk-nums">${nums}</div>`;
+    }
+    function apply() {
+        document.body.classList.toggle('tk-paged', paged);
+        Object.keys(units).forEach(lang => {
+            const i = idxOf(lang, curKey), cur = units[lang][i];
+            units[lang].forEach(u => u.el.classList.toggle('tk-cur', u === cur));
+            const tad = boxes[lang].querySelector('[id^="tadabbur-section"]');
+            if (tad) tad.classList.toggle('tk-hide-sec', !!cur && !cur.sec);
+            boxes[lang].querySelectorAll('.tk-pager').forEach(p => p.innerHTML = pagerHtml(lang));
+        });
+        store.set('tkPaged', paged ? '1' : '0'); store.set('tkPage', curKey);
+    }
+    const activeLang = () => boxes.en && !boxes.en.classList.contains('hidden') ? 'en' : 'id';
+    function go(key, scroll) {
+        if (!key) return; curKey = key; document.body.classList.remove('content-collapsed'); apply();
+        try { history.replaceState(null, '', location.pathname + location.search + '#' + key); } catch (e) {}
+        if (scroll !== false) { const p = boxes[activeLang()].querySelector('.tk-pager.top'); if (p) nativeScroll.call(p, { behavior: 'smooth', block: 'start' }); }
+    }
+
+    // Any jump into a hidden page (Contents, ?9:50, ?Last, ?20260828, audio…) first turns to that page.
+    const nativeScroll = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (opts) {
+        if (paged) { const u = this.closest && this.closest('.tk-unit');
+            if (u && !u.classList.contains('tk-cur')) {
+                const f = [...(units.en || []), ...(units.id || [])].find(x => x.el === u);
+                if (f) { curKey = f.key; apply(); try { history.replaceState(null, '', location.pathname + location.search + '#' + curKey); } catch (e) {} } } }
+        return nativeScroll.call(this, opts);
+    };
+
+    document.addEventListener('click', e => {
+        const g = e.target.closest('[data-tk-go]'); if (g) { if (!g.disabled) go(g.dataset.tkGo); return; }
+        const m = e.target.closest('[data-tk-paged]'); if (m) { paged = m.dataset.tkPaged === '1'; document.body.classList.remove('content-collapsed'); apply();
+            const u = units[activeLang()][idxOf(activeLang(), curKey)]; if (u) nativeScroll.call(u.el, { block: 'start' }); }
+    });
+    document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('.tk-sel'); if (s) go(s.value); });
+
+    apply();
+    function fromHash() { const k = decodeURIComponent(location.hash.slice(1)).replace(/-id$/, ''); if (!k) return;
+        if (units.en.some(u => u.key === k) || (units.id || []).some(u => u.key === k)) go(k); }
+    window.addEventListener('hashchange', fromHash);
+    if (location.hash) setTimeout(fromHash, 350);
+})();
+</script>
+
 </body>
 </html>
