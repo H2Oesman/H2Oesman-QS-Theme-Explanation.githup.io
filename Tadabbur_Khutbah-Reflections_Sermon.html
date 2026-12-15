@@ -7112,7 +7112,9 @@
     });
 
     let paged = store.get('tkPaged') !== '0';
-    let curKey = store.get('tkPage') || (units.en && units.en[0] && units.en[0].key) || 't1';
+    // Start with the latest Tadabbur (the card marked data-tlast); a #t.. link or ?9:50-style shortcut still wins.
+    const lastT = document.querySelector('#english-content [data-tlast="true"][id], #indonesian-content [data-tlast="true"][id]');
+    let curKey = lastT ? keyOf(lastT) : (store.get('tkPage') || (units.en && units.en[0] && units.en[0].key) || 't1');
     const idxOf = (lang, key) => Math.max(0, units[lang].findIndex(u => u.key === key));
 
     function pagerHtml(lang) {
