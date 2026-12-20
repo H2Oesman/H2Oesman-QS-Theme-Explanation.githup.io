@@ -413,6 +413,7 @@
         .scroll-target { scroll-margin-top: 100px; }
         .arabic, .arabic-quran { unicode-bidi: embed; }
     </style>
+<style id="tk-lang-css">.container:has(#english-content.hidden) footer .f-en{display:none}.container:has(#indonesian-content.hidden) footer .f-id{display:none}</style>
 </head>
 <body class="content-collapsed">
 
@@ -438,7 +439,7 @@
             </div>
             <h1 class="surah-title">Qur'anic Reflections &amp; Friday Khutbah</h1>
 
-            <nav class="toc-box toc-open" id="toc-en" aria-label="Table of Contents">
+            <nav class="toc-box" id="toc-en" aria-label="Table of Contents">
                 <div class="toc-header" id="toc-header-en">
                     <div class="toc-title"><i class="fas fa-list"></i> Table of Contents <span class="toc-clickable-tag">(Start Here)</span></div>
                     <i class="fas fa-chevron-down toc-chevron" id="toc-chevron-en"></i>
@@ -3635,7 +3636,7 @@
             </div>
             <h1 class="surah-title">Tadabbur Al-Qur'an &amp; Khutbah Jumat</h1>
 
-            <nav class="toc-box toc-open" id="toc-id" aria-label="Daftar Isi">
+            <nav class="toc-box" id="toc-id" aria-label="Daftar Isi" data-aria-id="Daftar Isi" data-aria-en="Contents">
                 <div class="toc-header" id="toc-header-id">
                     <div class="toc-title"><i class="fas fa-list"></i> Daftar Isi <span class="toc-clickable-tag">(Mulai di Sini)</span></div>
                     <i class="fas fa-chevron-down toc-chevron" id="toc-chevron-id"></i>
@@ -6792,8 +6793,9 @@
         </div>
         <!-- END INDONESIAN -->
 
-        <footer>© 1448 H / 2026 CE — With Permission<br>
-            Scroll shortcuts: <strong>?Tadabbur</strong> opens the reflections, <strong>?20260828</strong> jumps to the khutbah, <strong>?Bonus</strong> reaches the closing note, and <strong>?TLast</strong> / <strong>?KLast</strong> land on their final entries. Any verse works too — try <strong>?9:50</strong> or <strong>?58:22</strong>. Combine with <strong>?Transliteration</strong>, <strong>?English</strong> / <strong>?Indonesian</strong>, or <strong>?Dark</strong>.
+        <footer><span class="f-en">© 1448 H / 2026 CE — With Permission<br>
+            Scroll shortcuts: <strong>?Tadabbur</strong> opens the reflections, <strong>?20260828</strong> jumps to the khutbah, <strong>?Bonus</strong> reaches the closing note, and <strong>?TLast</strong> / <strong>?KLast</strong> land on their final entries. Any verse works too — try <strong>?9:50</strong> or <strong>?58:22</strong>. Combine with <strong>?Transliteration</strong>, <strong>?English</strong> / <strong>?Indonesian</strong>, or <strong>?Dark</strong>.</span><span class="f-id">© 1448 H / 2026 M — Dengan Izin<br>
+            Pintasan gulir: <strong>?Tadabbur</strong> membuka refleksi, <strong>?20260828</strong> menuju khutbah, <strong>?Bonus</strong> menuju catatan penutup, dan <strong>?TLast</strong> / <strong>?KLast</strong> menuju entri terakhir masing-masing. Nomor ayat juga bisa — coba <strong>?9:50</strong> atau <strong>?58:22</strong>. Bisa digabung dengan <strong>?Transliteration</strong>, <strong>?English</strong> / <strong>?Indonesian</strong>, atau <strong>?Dark</strong>.</span>
         </footer>
     </div>
 
@@ -7178,8 +7180,8 @@
                 const pad = n => String(n).padStart(3, '0');
                 let current = null; // { btn, audio, queue, idx }
                 const label = (btn, key) => {
-                    const id = !!btn.closest('#indonesian-content');
-                    const t = { play: id ? 'Dengarkan — Mishary Alafasy' : 'Listen — Mishary Alafasy',
+                    const id = btn._id !== undefined ? btn._id : !!btn.closest('#indonesian-content');
+                    const t = { play: id ? 'Dengarkan — Misyari Al-Afasy' : 'Listen — Mishary Alafasy',
                                 stop: id ? 'Hentikan' : 'Stop', err: id ? 'Audio tidak tersedia' : 'Audio unavailable' };
                     btn.querySelector('span').textContent = t[key];
                     btn.querySelector('i').className = 'fas ' + (key === 'stop' ? 'fa-stop' : key === 'err' ? 'fa-triangle-exclamation' : 'fa-volume-high');
@@ -7205,6 +7207,7 @@
                     const btn = document.createElement('button');
                     btn.type = 'button'; btn.className = 'verse-audio-btn';
                     btn.innerHTML = '<i class="fas fa-volume-high"></i> <span></span>';
+                    btn._id = !!el.closest('#indonesian-content');
                     label(btn, 'play');
                     btn.addEventListener('click', () => {
                         const same = current && current.btn === btn;
@@ -7237,5 +7240,134 @@
             handleUrlScroll();
         })();
     </script>
+<!-- ===== Pagination: one reflection per page (Taman Ilmu) ===== -->
+<style id="tk-paging-css">
+    .tk-pager { margin: 6px 0 14px; scroll-margin-top: 90px; }
+    .tk-pager.bottom { margin: 18px 0 10px; padding-top: 12px; border-top: 1px solid var(--verse-border); }
+    .tk-info { text-align: center; font-size: .85rem; opacity: .8; margin-bottom: 6px; }
+    .tk-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+    .tk-row button, .tk-nums button { font: inherit; font-size: .9rem; border: 1px solid var(--verse-border); background: var(--container-bg); color: var(--text-color); border-radius: 999px; min-height: 34px; padding: 0 12px; cursor: pointer; }
+    .tk-row button.tk-nav { color: var(--link-color); border-color: var(--link-color); font-weight: 600; }
+    .tk-row button[disabled] { opacity: .35; cursor: default; }
+    .tk-sel { font: inherit; font-size: .9rem; max-width: min(100%, 360px); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--verse-border); background: var(--container-bg); color: var(--text-color); cursor: pointer; }
+    .tk-nums { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 8px; }
+    .tk-nums button { min-width: 34px; padding: 0 8px; font-size: .85rem; }
+    .tk-nums button.on { background: var(--link-color); border-color: var(--link-color); color: #fff; font-weight: 700; }
+    .tk-nums .gap { padding: 0 2px; opacity: .6; align-self: center; }
+    @media (max-width: 600px) { .tk-nums { display: none; } }
+    body.tk-paged .tk-unit:not(.tk-cur) { display: none !important; }
+    body.tk-paged .tk-hide-sec { display: none !important; }
+    body.tk-paged .dhikr-card + .back-to-top { display: none; }
+    body.content-collapsed .tk-pager.bottom { display: none; }
+    @media print { .tk-pager { display: none !important; } body.tk-paged .tk-unit, body.tk-paged .tk-hide-sec { display: block !important; } }
+</style>
+<script id="tk-paging">
+(function () {
+    const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+    const T = { en: { page: 'Page', of: 'of', prev: 'Previous', next: 'Next', all: '☰ Show all', one: '📄 One per page', go: 'Go to' },
+                id: { page: 'Halaman', of: 'dari', prev: 'Sebelumnya', next: 'Berikutnya', all: '☰ Tampilkan semua', one: '📄 Satu per halaman', go: 'Pilih' } };
+    const boxes = { en: document.getElementById('english-content'), id: document.getElementById('indonesian-content') };
+    const units = {};   // lang -> [{key, el, title, sec}]
+    const keyOf = el => el.id ? el.id.replace(/-id$/, '') : (el.id || '');
+
+    Object.entries(boxes).forEach(([lang, box]) => {
+        if (!box) return;
+        const list = [];
+        box.querySelectorAll('[id^="tadabbur-section"] > .dhikr-card[id]').forEach(c => {
+            c.classList.add('tk-unit');
+            list.push({ key: keyOf(c), el: c, sec: c.closest('.section'), title: (c.querySelector('.theme-title')?.childNodes[0]?.textContent || c.id).trim() });
+        });
+        ['khutbah', 'bonus'].forEach(k => {
+            const s = box.querySelector(`[id^="${k}-section"]`); if (!s) return;
+            s.classList.add('tk-unit');
+            list.push({ key: k, el: s, sec: null, title: (s.querySelector('.section-title')?.textContent || k).trim() });
+        });
+        units[lang] = list;
+        const first = box.querySelector('[id^="tadabbur-section"]');
+        const top = document.createElement('div'); top.className = 'tk-pager top'; top.dataset.lang = lang;
+        if (first) first.parentNode.insertBefore(top, first);
+        const end = box.querySelector('.surah-pagination');
+        const bot = document.createElement('div'); bot.className = 'tk-pager bottom'; bot.dataset.lang = lang;
+        if (end) end.parentNode.insertBefore(bot, end); else box.appendChild(bot);
+    });
+
+    let paged = store.get('tkPaged') !== '0';
+    // Start with the latest Tadabbur (the card marked data-tlast); a #t.. link or ?9:50-style shortcut still wins.
+    const lastT = document.querySelector('#english-content [data-tlast="true"][id], #indonesian-content [data-tlast="true"][id]');
+    let curKey = lastT ? keyOf(lastT) : (store.get('tkPage') || (units.en && units.en[0] && units.en[0].key) || 't1');
+    const idxOf = (lang, key) => Math.max(0, units[lang].findIndex(u => u.key === key));
+
+    function pagerHtml(lang) {
+        const L = T[lang], list = units[lang], n = list.length, i = idxOf(lang, curKey);
+        const allBtn = `<button type="button" class="tk-mode" data-tk-paged="${paged ? 0 : 1}">${paged ? L.all : L.one}</button>`;
+        if (!paged) return `<div class="tk-row">${allBtn}</div>`;
+        const opts = list.map((u, k) => `<option value="${u.key}"${k === i ? ' selected' : ''}>${u.title.replace(/</g, '&lt;')}</option>`).join('');
+        const want = new Set([0, n - 1, i - 2, i - 1, i, i + 1, i + 2].filter(k => k >= 0 && k < n));
+        let nums = '', last = -1;
+        [...want].sort((a, b) => a - b).forEach(k => { if (k - last > 1) nums += '<span class="gap">…</span>';
+            nums += `<button type="button" data-tk-go="${list[k].key}" class="${k === i ? 'on' : ''}"${k === i ? ' aria-current="page"' : ''}>${k + 1}</button>`; last = k; });
+        return `<div class="tk-info">${L.page} ${i + 1} ${L.of} ${n}</div>
+            <div class="tk-row"><button type="button" class="tk-nav" data-tk-go="${i > 0 ? list[i - 1].key : ''}"${i === 0 ? ' disabled' : ''}>‹ ${L.prev}</button>
+            <select class="tk-sel" aria-label="${L.go}">${opts}</select>
+            <button type="button" class="tk-nav" data-tk-go="${i < n - 1 ? list[i + 1].key : ''}"${i === n - 1 ? ' disabled' : ''}>${L.next} ›</button>${allBtn}</div>
+            <div class="tk-nums">${nums}</div>`;
+    }
+    function apply() {
+        document.body.classList.toggle('tk-paged', paged);
+        Object.keys(units).forEach(lang => {
+            const i = idxOf(lang, curKey), cur = units[lang][i];
+            units[lang].forEach(u => u.el.classList.toggle('tk-cur', u === cur));
+            const tad = boxes[lang].querySelector('[id^="tadabbur-section"]');
+            if (tad) tad.classList.toggle('tk-hide-sec', !!cur && !cur.sec);
+            boxes[lang].querySelectorAll('.tk-pager').forEach(p => p.innerHTML = pagerHtml(lang));
+        });
+        store.set('tkPaged', paged ? '1' : '0'); store.set('tkPage', curKey);
+    }
+    const activeLang = () => boxes.en && !boxes.en.classList.contains('hidden') ? 'en' : 'id';
+    function go(key, scroll) {
+        if (!key) return; curKey = key; document.body.classList.remove('content-collapsed'); apply();
+        try { history.replaceState(null, '', location.pathname + location.search + '#' + key); } catch (e) {}
+        if (scroll !== false) { const p = boxes[activeLang()].querySelector('.tk-pager.top'); if (p) nativeScroll.call(p, { behavior: 'smooth', block: 'start' }); }
+    }
+
+    // Any jump into a hidden page (Contents, ?9:50, ?Last, ?20260828, audio…) first turns to that page.
+    const nativeScroll = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (opts) {
+        if (paged) { const u = this.closest && this.closest('.tk-unit');
+            if (u && !u.classList.contains('tk-cur')) {
+                const f = [...(units.en || []), ...(units.id || [])].find(x => x.el === u);
+                if (f) { curKey = f.key; apply(); try { history.replaceState(null, '', location.pathname + location.search + '#' + curKey); } catch (e) {} } } }
+        return nativeScroll.call(this, opts);
+    };
+
+    document.addEventListener('click', e => {
+        const g = e.target.closest('[data-tk-go]'); if (g) { if (!g.disabled) go(g.dataset.tkGo); return; }
+        const m = e.target.closest('[data-tk-paged]'); if (m) { paged = m.dataset.tkPaged === '1'; document.body.classList.remove('content-collapsed'); apply();
+            const u = units[activeLang()][idxOf(activeLang(), curKey)]; if (u) nativeScroll.call(u.el, { block: 'start' }); }
+    });
+    document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('.tk-sel'); if (s) go(s.value); });
+
+    apply();
+    // Contents start closed, so in one-per-page mode open the reading straight away (last page read, or page 1).
+    if (paged) document.body.classList.remove('content-collapsed');
+    function fromHash() { const k = decodeURIComponent(location.hash.slice(1)).replace(/-id$/, ''); if (!k) return;
+        if (units.en.some(u => u.key === k) || (units.id || []).some(u => u.key === k)) go(k); }
+    window.addEventListener('hashchange', fromHash);
+    if (location.hash) setTimeout(fromHash, 350);
+})();
+</script>
+<script id="ti-langattrs">/* Taman Ilmu: tooltips, screen-reader labels and placeholders follow the page language */
+(function(){
+  const isEn=()=>document.body.classList.contains('en')||(!!document.getElementById('english-content')&&!document.getElementById('english-content').classList.contains('hidden'));
+  function apply(){ const L=isEn()?'en':'id';
+    document.querySelectorAll('[data-aria-'+L+']').forEach(e=>{const v=e.getAttribute('data-aria-'+L); if(e.getAttribute('aria-label')!==v) e.setAttribute('aria-label',v)});
+    document.querySelectorAll('[data-title-'+L+']').forEach(e=>{const v=e.getAttribute('data-title-'+L); if(e.title!==v) e.title=v});
+    document.querySelectorAll('[data-ph-'+L+']').forEach(e=>{const v=e.getAttribute('data-ph-'+L); if(e.placeholder!==v) e.placeholder=v});
+    document.querySelectorAll('option[data-t-'+L+']').forEach(o=>{const v=o.getAttribute('data-t-'+L); if(o.textContent!==v) o.textContent=v}); }
+  let q=0; const later=()=>{ if(!q){ q=1; requestAnimationFrame(()=>{ q=0; apply(); }); } };
+  new MutationObserver(later).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  document.addEventListener('click',later,true); apply();
+})();
+</script>
 </body>
 </html>
